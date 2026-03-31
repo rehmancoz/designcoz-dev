@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DesignCoz — Variant Switcher</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=hk-grotesk@400,500,600,700,800&f[]=inter@400,500,600,700,800&display=swap" rel="stylesheet">
+
+<style>
+/* ─── SWITCHER BAR ─────────────────────────────────── */
+:root {
+  --green: #22C55E;
+  --green-glow: rgba(34,197,94,0.15);
+  --green-border: rgba(34,197,94,0.25);
+  --navy: #0F172A;
+  --navy-mid: #1E293B;
+  --white: #FFFFFF;
+  --off: #F8FAFC;
+  --border: #E2E8F0;
+  --muted: #64748B;
+  --muted-light: #94A3B8;
+  --r: 12px;
+  --max: 1160px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  color: var(--navy);
+  background: var(--white);
+  font-size: 17px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Switcher */
+.variant-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 9999;
+  background: var(--navy);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  height: 52px;
+  padding: 0 24px;
+}
+.variant-label {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.35);
+  margin-right: 20px;
+  white-space: nowrap;
+}
+.variant-tabs {
+  display: flex;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+}
+.vtab {
+  padding: 7px 20px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.45);
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+  user-select: none;
+}
+.vtab:hover { color: rgba(255,255,255,0.8); }
+.vtab.active {
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 2px 12px rgba(34,197,94,0.35);
+}
+.vtab-meta {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.7;
+  display: block;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* Variant containers */
+.variant-panel { display: none; }
+.variant-panel.active { display: block; }
+
+/* Push content below the bar */
+.site-wrap { padding-top: 52px; }
+
+/* ─── SHARED STYLES ─────────────────────────────────── */
+.syne { font-family: 'HK Grotesk', sans-serif; }
+h1, h2, h3 { font-family: 'HK Grotesk', sans-serif; letter-spacing: -0.7px; }
+h1 {
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -2.4px;
+}
+h2 {
+  font-size: clamp(30px, 3.8vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -1.3px;
+}
+h3 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
+section { padding: 96px 0; }
+section.tight { padding: 64px 0; }
+
+nav {
+  position: sticky; top: 52px; z-index: 200;
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-wrap {
+  max-width: var(--max); margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 62px;
+}
+.logo {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 19px; font-weight: 800;
+  color: var(--navy); text-decoration: none;
+  letter-spacing: -0.5px;
+}
+.logo span { color: var(--green); }
+.nav-links { display: flex; align-items: center; gap: 28px; list-style: none; }
+.nav-links a {
+  font-size: 13px; font-weight: 500;
+  color: var(--muted); text-decoration: none;
+  transition: color .18s;
+}
+.nav-links a:hover { color: var(--navy); }
+.btn-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--green); color: #fff;
+  font-size: 13px; font-weight: 600;
+  padding: 10px 20px; border-radius: 999px;
+  text-decoration: none;
+  transition: opacity .18s, transform .15s, box-shadow .2s;
+  box-shadow: 0 3px 16px rgba(34,197,94,0.28);
+  white-space: nowrap;
+}
+.btn-pill:hover { opacity: .88; transform: translateY(-1px); box-shadow: 0 6px 22px rgba(34,197,94,0.35); }
+.btn-pill.dark {
+  background: var(--navy);
+  box-shadow: 0 3px 16px rgba(15,23,42,0.2);
+}
+.btn-pill.dark:hover { box-shadow: 0 6px 22px rgba(15,23,42,0.28); }
+.btn-pill.outline {
+  background: transparent;
+  border: 1.5px solid rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.85);
+  box-shadow: none;
+}
+.btn-pill.outline:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+
+/* Hero */
+.hero {
+  padding: 80px 0 72px;
+  background: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -80px; right: -120px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(34,197,94,0.07) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  gap: 72px;
+  align-items: center;
+}
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 20px;
+}
+.hero-tag::before {
+  content: '';
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+.hero h1 { margin-bottom: 22px; }
+.hero h1 em { font-style: normal; color: var(--green); }
+.hero-sub {
+  font-size: 18px; color: var(--muted);
+  max-width: 500px; line-height: 1.65;
+  margin-bottom: 36px;
+}
+.hero-ctas { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.hero-ctas .ghost {
+  font-size: 14px; font-weight: 600;
+  color: var(--navy); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: color .18s;
+}
+.hero-ctas .ghost:hover { color: var(--green); }
+.hero-stats {
+  display: flex; gap: 32px;
+  margin-top: 48px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+}
+.stat-n {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 32px; font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--navy); line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-n span { color: var(--green); }
+.stat-l { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+/* Hero Visual */
+.hero-vis {
+  position: relative;
+  height: 420px;
+}
+.vis-phone {
+  position: absolute;
+  right: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 220px;
+  background: var(--navy);
+  border-radius: 28px;
+  padding: 16px;
+  box-shadow: 0 24px 64px rgba(15,23,42,0.22), 0 0 0 1px rgba(255,255,255,0.06);
+  z-index: 3;
+  animation: float1 5s ease-in-out infinite;
+}
+@keyframes float1 { 0%,100%{transform:translateY(-50%) translateY(0)} 50%{transform:translateY(-50%) translateY(-12px)} }
+.phone-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 14px;
+}
+.phone-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.15); }
+.phone-dot.g { background: var(--green); }
+.phone-metric {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.pm-label { font-size: 10px; color: rgba(255,255,255,.4); margin-bottom: 4px; font-weight: 500; }
+.pm-val {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 22px; font-weight: 800;
+  color: var(--green); line-height: 1;
+}
+.pm-val.white { color: #fff; }
+.pm-delta {
+  font-size: 10px; color: var(--green);
+  font-weight: 600; margin-top: 2px;
+}
+.phone-bar-chart {
+  display: flex; gap: 4px; align-items: flex-end;
+  height: 40px; margin-top: 8px;
+}
+.pbc { flex: 1; background: rgba(255,255,255,.08); border-radius: 3px; position: relative; overflow: hidden; }
+.pbc-fill { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 3px; animation: barGrow 2s ease-out forwards; }
+@keyframes barGrow { from { height: 0; } }
+.pbc:nth-child(1) .pbc-fill { height: 40%; background: rgba(34,197,94,.35); animation-delay: .1s; }
+.pbc:nth-child(2) .pbc-fill { height: 65%; background: rgba(34,197,94,.5); animation-delay: .2s; }
+.pbc:nth-child(3) .pbc-fill { height: 50%; background: rgba(34,197,94,.4); animation-delay: .3s; }
+.pbc:nth-child(4) .pbc-fill { height: 80%; background: var(--green); animation-delay: .4s; }
+.pbc:nth-child(5) .pbc-fill { height: 72%; background: rgba(34,197,94,.7); animation-delay: .5s; }
+.pbc:nth-child(6) .pbc-fill { height: 90%; background: var(--green); animation-delay: .6s; }
+
+.vis-card {
+  position: absolute;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  box-shadow: 0 8px 32px rgba(15,23,42,0.1);
+}
+.vc1 {
+  left: 0; top: 18%;
+  width: 186px;
+  animation: float2 6s ease-in-out infinite;
+  z-index: 4;
+}
+@keyframes float2 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.vc2 {
+  left: 20%; bottom: 10%;
+  width: 200px;
+  animation: float3 7s ease-in-out infinite;
+  z-index: 2;
+}
+@keyframes float3 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.vc-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; margin-bottom: 8px;
+}
+.vc-title { font-family: 'HK Grotesk', sans-serif; font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.vc-sub { font-size: 11px; color: var(--muted); }
+.vc-green {
+  font-size: 11px; font-weight: 600; color: #16a34a;
+  background: var(--green-glow);
+  padding: 2px 7px; border-radius: 999px;
+  display: inline-block; margin-top: 6px;
+}
+.progress-wrap { margin-top: 8px; }
+.progress-track { height: 4px; background: var(--off); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 4px; background: var(--green); animation: fillBar 2.5s ease-out forwards; }
+@keyframes fillBar { from { width: 0; } to { width: var(--w); } }
+.progress-label { font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+
+/* Reframe */
+.reframe {
+  background: var(--navy);
+  padding: 72px 0;
+}
+.reframe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+}
+.reframe-left h2 { color: #fff; margin-bottom: 16px; }
+.reframe-left p { color: rgba(255,255,255,.6); font-size: 16px; line-height: 1.7; max-width: 440px; }
+.done-list { list-style: none; margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+.done-list li {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 15px; font-weight: 500; color: rgba(255,255,255,.85);
+}
+.done-list li .chk {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(34,197,94,.15);
+  border: 1px solid var(--green);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px; color: var(--green);
+}
+.done-list li .cross {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px; color: rgba(255,255,255,.3);
+}
+.gap-card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: var(--r);
+  padding: 28px;
+}
+.gap-card-title {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 20px;
+}
+.gap-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  font-size: 14px; color: rgba(255,255,255,.7);
+}
+.gap-item:last-child { border-bottom: none; padding-bottom: 0; }
+.gap-item .dot-red {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #f87171; flex-shrink: 0;
+}
+.gap-item .dot-g {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green); flex-shrink: 0;
+}
+.insight-badge {
+  margin-top: 20px;
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(34,197,94,.1);
+  border: 1px solid var(--green-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.ib-icon { font-size: 20px; }
+.ib-text { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.9); }
+.ib-sub { font-size: 12px; color: rgba(255,255,255,.5); }
+
+/* Eyebrow */
+.eyebrow {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); display: block;
+  margin-bottom: 12px;
+}
+.eyebrow.green { color: var(--green); }
+
+/* Build */
+.build { background: var(--off); }
+.build-header {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 64px; align-items: end;
+  margin-bottom: 56px;
+}
+.build-header p { font-size: 17px; color: var(--muted); line-height: 1.7; }
+.phase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.phase-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow .2s, border-color .2s, transform .2s;
+}
+.phase-card:hover {
+  box-shadow: 0 12px 40px rgba(15,23,42,.08);
+  border-color: rgba(34,197,94,.3);
+  transform: translateY(-2px);
+}
+.phase-num {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--green); margin-bottom: 10px;
+}
+.phase-card h3 { margin-bottom: 6px; font-size: 17px; }
+.phase-timing {
+  font-size: 12px; font-weight: 600;
+  color: var(--muted); margin-bottom: 18px;
+}
+.phase-items { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.phase-items li {
+  font-size: 13px; color: var(--muted);
+  display: flex; align-items: flex-start; gap: 8px; line-height: 1.5;
+}
+.phase-items li::before {
+  content: '→';
+  color: var(--green); font-size: 11px;
+  margin-top: 2px; flex-shrink: 0;
+}
+.phase-accent {
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: var(--green);
+  border-radius: 3px 3px 0 0;
+}
+
+/* Timeline */
+.timeline-section { background: var(--white); }
+.timeline-intro { max-width: 560px; margin-bottom: 60px; }
+.timeline-intro p { font-size: 17px; color: var(--muted); margin-top: 14px; line-height: 1.7; }
+.tl-track {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  position: relative;
+}
+.tl-track::before {
+  content: '';
+  position: absolute;
+  top: 28px; left: 14%; right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--green), rgba(34,197,94,.3));
+}
+.tl-item {
+  display: flex; flex-direction: column;
+  align-items: center; text-align: center;
+  padding: 0 12px;
+  position: relative; z-index: 1;
+}
+.tl-dot {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--white);
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  margin-bottom: 16px;
+  transition: border-color .2s;
+  position: relative;
+}
+.tl-item:hover .tl-dot { border-color: var(--green); }
+.tl-week {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--green); margin-bottom: 6px;
+}
+.tl-label {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 14px; font-weight: 700;
+  color: var(--navy); line-height: 1.3;
+  margin-bottom: 6px;
+}
+.tl-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.tl-cta {
+  margin-top: 56px;
+  background: var(--navy);
+  border-radius: var(--r);
+  padding: 32px 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 32px;
+}
+.tl-cta-text h3 { color: #fff; font-size: 20px; margin-bottom: 6px; }
+.tl-cta-text p { color: rgba(255,255,255,.55); font-size: 14px; }
+
+/* AI Section */
+.ai-section { background: var(--off); }
+.ai-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+.ai-left h2 { margin-bottom: 16px; }
+.ai-left p { font-size: 16px; color: var(--muted); line-height: 1.7; margin-bottom: 24px; }
+.ai-flow {
+  display: flex; flex-direction: column; gap: 10px;
+  margin-top: 8px;
+}
+.ai-step {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px; font-weight: 500;
+  color: var(--navy);
+  transition: border-color .2s;
+}
+.ai-step:hover { border-color: var(--green); }
+.ai-step-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.ai-step-arrow { margin-left: auto; color: var(--muted-light); font-size: 13px; }
+.ai-tools {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ai-tool {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex; align-items: center; gap: 12px;
+}
+.tool-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: var(--navy);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.tool-name { font-size: 13px; font-weight: 600; color: var(--navy); }
+.tool-use { font-size: 11px; color: var(--muted); }
+.ai-claim {
+  margin-top: 20px;
+  background: var(--green-glow);
+  border: 1px solid var(--green-border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  font-size: 14px; color: var(--navy);
+  line-height: 1.6;
+}
+
+/* Proof */
+.proof-section { background: var(--white); }
+.numbers-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: 56px;
+}
+.number-block {
+  padding: 40px 28px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.number-block:last-child { border-right: none; }
+.nb-val {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 48px; font-weight: 800;
+  letter-spacing: -2px;
+  color: var(--navy); line-height: 1;
+  margin-bottom: 8px;
+}
+.nb-val span { color: var(--green); }
+.nb-label { font-size: 13px; color: var(--muted); }
+.case-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+.case-card {
+  background: var(--off);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 26px;
+  transition: box-shadow .2s, border-color .2s;
+}
+.case-card:hover {
+  box-shadow: 0 8px 32px rgba(15,23,42,.07);
+  border-color: rgba(34,197,94,.25);
+}
+.case-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.case-logo {
+  width: 38px; height: 38px; border-radius: 9px;
+  background: var(--navy);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 12px; font-weight: 800;
+  color: #fff; flex-shrink: 0;
+}
+.case-brand { font-family: 'HK Grotesk', sans-serif; font-size: 16px; font-weight: 700; }
+.case-cat { font-size: 12px; color: var(--muted); }
+.case-challenge { font-size: 13px; color: var(--muted); margin-bottom: 10px; line-height: 1.55; }
+.case-outcome { font-size: 14px; font-weight: 500; color: var(--navy); margin-bottom: 12px; }
+.case-metric {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; color: #16a34a;
+  background: var(--green-glow);
+  border: 1px solid var(--green-border);
+  padding: 5px 10px; border-radius: 7px;
+}
+.placeholder { font-size: 10px; color: var(--border); margin-top: 6px; display: block; }
+
+/* Why Section */
+.why-section { background: var(--navy); padding: 96px 0; }
+.why-header { text-align: center; margin-bottom: 56px; }
+.why-header h2 { color: #fff; }
+.why-header p { color: rgba(255,255,255,.55); font-size: 17px; margin-top: 14px; max-width: 560px; margin-left: auto; margin-right: auto; }
+.why-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.why-card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: var(--r);
+  padding: 28px;
+  transition: background .2s, border-color .2s;
+}
+.why-card:hover {
+  background: rgba(255,255,255,.07);
+  border-color: rgba(34,197,94,.25);
+}
+.why-icon {
+  width: 42px; height: 42px; border-radius: 10px;
+  background: rgba(34,197,94,.1);
+  border: 1px solid rgba(34,197,94,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-bottom: 16px;
+}
+.why-card h3 { color: #fff; font-size: 16px; margin-bottom: 8px; }
+.why-card p { font-size: 13px; color: rgba(255,255,255,.5); line-height: 1.65; }
+.founders-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-top: 48px;
+}
+.founder-card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: var(--r);
+  padding: 20px 22px;
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.founder-av {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 14px; font-weight: 800; color: #fff;
+  flex-shrink: 0;
+}
+.founder-av.dark { background: rgba(255,255,255,.1); }
+.founder-name { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+.founder-cred { font-size: 12px; color: rgba(255,255,255,.45); line-height: 1.5; }
+
+/* Final CTA */
+.final-cta {
+  background: var(--white);
+  padding: 112px 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.final-cta::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 700px; height: 400px;
+  background: radial-gradient(ellipse, rgba(34,197,94,.06) 0%, transparent 65%);
+  pointer-events: none;
+}
+.final-cta .eyebrow { margin-bottom: 16px; }
+.final-cta h2 {
+  font-size: clamp(30px, 4vw, 48px);
+  max-width: 640px; margin: 0 auto 16px;
+}
+.final-cta p {
+  font-size: 17px; color: var(--muted);
+  max-width: 480px; margin: 0 auto 40px;
+}
+.final-cta-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.contact-row {
+  margin-top: 32px;
+  display: flex; gap: 32px; justify-content: center;
+  flex-wrap: wrap;
+}
+.contact-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; color: var(--muted);
+  text-decoration: none; transition: color .18s;
+}
+.contact-item:hover { color: var(--navy); }
+.contact-item .ci-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--off);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+}
+
+/* Footer */
+footer {
+  background: var(--navy);
+  border-top: 1px solid rgba(255,255,255,.06);
+  padding: 28px 32px;
+  display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.footer-logo { font-family: 'HK Grotesk', sans-serif; font-size: 17px; font-weight: 800; color: #fff; text-decoration: none; }
+.footer-logo span { color: var(--green); }
+footer p { font-size: 12px; color: rgba(255,255,255,.3); }
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .hero-grid, .reframe-grid, .ai-grid, .build-header { grid-template-columns: 1fr; }
+  .hero-vis { height: 280px; }
+  .vis-phone { right: 50%; transform: translateX(50%) translateY(-50%); }
+  .tl-track { grid-template-columns: repeat(2, 1fr); }
+  .tl-track::before { display: none; }
+  .phase-grid, .why-grid { grid-template-columns: 1fr; }
+  .numbers-row { grid-template-columns: repeat(2, 1fr); }
+  .number-block:nth-child(2) { border-right: none; }
+  .case-grid, .founders-row { grid-template-columns: 1fr; }
+  nav .nav-links { display: none; }
+  .tl-cta { flex-direction: column; text-align: center; }
+  footer { flex-direction: column; text-align: center; }
+  .variant-label { display: none; }
+  .vtab { padding: 7px 12px; font-size: 12px; }
+}
+
+/* ─── VARIANT B SPECIFIC — Peer/Organic tone ────────── */
+/* Subtle visual diff to signal the switch: warm amber accent instead of green-only */
+.v2 .hero h1 em { color: var(--green); }
+.v2 .hero-tag::before { background: var(--green); }
+
+/* Trust bar (v2 only) */
+.trust-bar {
+  background: var(--off);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+}
+.trust-bar-inner {
+  max-width: var(--max); margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; gap: 32px; flex-wrap: wrap;
+}
+.trust-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 500; color: var(--muted);
+  white-space: nowrap;
+}
+.trust-dot { 
+  width: 6px; height: 6px; border-radius: 50%; 
+  background: var(--green); flex-shrink: 0; 
+}
+
+/* Problem/insight strip (v2) */
+.insight-strip {
+  background: var(--navy);
+  padding: 52px 0;
+}
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,.06);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.insight-cell {
+  background: var(--navy);
+  padding: 32px 28px;
+  text-align: center;
+}
+.ic-num {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 40px; font-weight: 800;
+  letter-spacing: -1.5px;
+  color: var(--green);
+  line-height: 1; margin-bottom: 8px;
+}
+.ic-label {
+  font-size: 13px; color: rgba(255,255,255,.55);
+  line-height: 1.5;
+}
+
+/* Honest positioning card (v2) */
+.honest-section {
+  background: var(--white);
+  padding: 96px 0;
+}
+.honest-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 64px; align-items: center;
+}
+.honest-left h2 { margin-bottom: 16px; }
+.honest-left > p { font-size: 17px; color: var(--muted); line-height: 1.7; margin-bottom: 32px; }
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 0 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.compare-table th:last-child { text-align: center; }
+.compare-table td {
+  padding: 12px 0;
+  font-size: 14px; color: var(--navy);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.compare-table tr:last-child td { border-bottom: none; }
+.compare-table td:last-child { text-align: center; }
+.tc-no {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.3);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; color: #ef4444;
+}
+.tc-yes {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(34,197,94,.12);
+  border: 1px solid var(--green-border);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; color: var(--green);
+}
+.honest-right {
+  background: var(--off);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 32px;
+}
+.honest-right-title {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 14px; font-weight: 700;
+  margin-bottom: 20px;
+}
+.honest-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.honest-item:last-child { border-bottom: none; padding-bottom: 0; }
+.hi-icon {
+  width: 36px; height: 36px; border-radius: 9px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.hi-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.hi-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* Question section (v2) */
+.questions-section {
+  background: var(--off);
+  padding: 80px 0;
+}
+.q-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; margin-top: 48px;
+}
+.q-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 28px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.q-card:hover { border-color: rgba(34,197,94,.3); box-shadow: 0 8px 32px rgba(15,23,42,.06); }
+.q-label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 10px;
+}
+.q-text {
+  font-family: 'HK Grotesk', sans-serif;
+  font-size: 17px; font-weight: 700;
+  color: var(--navy); margin-bottom: 12px; line-height: 1.4;
+}
+.q-answer { font-size: 14px; color: var(--muted); line-height: 1.65; }
+.q-answer strong { color: var(--navy); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- VARIANT SWITCHER BAR -->
+<div class="variant-bar">
+  <span class="variant-label">Variation</span>
+  <div class="variant-tabs">
+    <div class="vtab active" data-target="v1" onclick="switchVariant('v1', this)">
+      V1 — Foundery Context
+      <span class="vtab-meta">Launch-focused · Co-founder framing</span>
+    </div>
+    <div class="vtab" data-target="v2" onclick="switchVariant('v2', this)">
+      V2 — Organic / Peer
+      <span class="vtab-meta">Direct D2C · No program ref</span>
+    </div>
+    <div class="vtab" data-target="v3" onclick="switchVariant('v3', this)">
+      V3 — Service Stack
+      <span class="vtab-meta">Foundery-ready · High-level service framing</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     VARIANT 1 — Original Foundery-context framing
+     ════════════════════════════════════════════════════ -->
+<div class="variant-panel active" id="v1">
+<div class="site-wrap">
+
+<nav>
+  <div class="nav-wrap">
+    <a href="#" class="logo">Design<span>Coz</span></a>
+    <ul class="nav-links">
+      <li><a href="#v1-build">What We Build</a></li>
+      <li><a href="#v1-timeline">45-Day Plan</a></li>
+      <li><a href="#v1-proof">Our Work</a></li>
+      <li><a href="#v1-contact" class="btn-pill" style="font-size:13px;padding:9px 18px;">Book a Strategy Call →</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO V1 -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-content">
+        <div class="hero-tag">Digital Growth Partner · AI-Powered</div>
+        <h1>Your brand is ready.<br><em>Now let's make</em><br><em>it sell.</em></h1>
+        <p class="hero-sub">You have the product. The logo. The packaging. What you need now is the digital engine — e-commerce, ads, analytics, content — all live and working fast.</p>
+        <div class="hero-ctas">
+          <a href="#v1-contact" class="btn-pill">Book a Strategy Call →</a>
+          <a href="#v1-timeline" class="ghost">See the 45-day plan ↓</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="stat-n">197<span>+</span></div><div class="stat-l">Startups scaled</div></div>
+          <div><div class="stat-n">$270<span>M+</span></div><div class="stat-l">Raised by clients</div></div>
+          <div><div class="stat-n">90<span>%</span></div><div class="stat-l">Retention rate</div></div>
+          <div><div class="stat-n">45</div><div class="stat-l">Days to go live</div></div>
+        </div>
+      </div>
+      <div class="hero-vis" aria-hidden="true">
+        <div class="vis-card vc1">
+          <div class="vc-icon" style="background:rgba(34,197,94,.1);">🛒</div>
+          <div class="vc-title">Store Live</div>
+          <div class="vc-sub">Shopify · Amazon · Flipkart</div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="--w:100%;"></div></div>
+            <div class="progress-label"><span>E-commerce</span><span>✓ Live</span></div>
+          </div>
+          <span class="vc-green">Week 4</span>
+        </div>
+        <div class="vis-phone">
+          <div class="phone-bar">
+            <div style="display:flex;gap:5px;">
+              <div class="phone-dot"></div><div class="phone-dot"></div><div class="phone-dot g"></div>
+            </div>
+            <div style="font-size:9px;color:rgba(255,255,255,.3);font-weight:600;">ANALYTICS</div>
+          </div>
+          <div class="phone-metric">
+            <div class="pm-label">Revenue This Week</div>
+            <div class="pm-val">₹1.4L</div>
+            <div class="pm-delta">↑ 34% vs last week</div>
+          </div>
+          <div class="phone-metric">
+            <div class="pm-label">ROAS</div>
+            <div class="pm-val white">3.8<span style="font-size:13px;color:rgba(255,255,255,.4);">x</span></div>
+            <div class="pm-delta">Meta + Google Ads</div>
+          </div>
+          <div class="phone-bar-chart">
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+          </div>
+        </div>
+        <div class="vis-card vc2">
+          <div class="vc-icon" style="background:rgba(15,23,42,.06);">📊</div>
+          <div class="vc-title">Launch Ready</div>
+          <div class="vc-sub">CAC · ROAS · Repeat Rate</div>
+          <span class="vc-green">Numbers that show traction</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REFRAME V1 -->
+<section class="reframe">
+  <div class="wrap">
+    <div class="reframe-grid">
+      <div class="reframe-left reveal">
+        <span class="eyebrow green">Where you are right now</span>
+        <h2 style="color:#fff;">The brand is built.<br>The digital gap is real.</h2>
+        <p>Most founders arrive with product, logo, and packaging sorted. What's missing is the infrastructure that turns a brand into a business — and the clock is already running.</p>
+        <ul class="done-list">
+          <li><span class="chk">✓</span> Product is ready</li>
+          <li><span class="chk">✓</span> Logo & brand identity done</li>
+          <li><span class="chk">✓</span> Packaging designed</li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">E-commerce store</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Performance ads running</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Analytics & CAC tracking</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Social content pipeline</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Retention engine</span></li>
+        </ul>
+      </div>
+      <div class="reveal" style="transition-delay:.15s;">
+        <div class="gap-card">
+          <div class="gap-card-title">What's still between you and traction</div>
+          <div class="gap-item"><span class="dot-red"></span>Website / D2C store — live, not just designed</div>
+          <div class="gap-item"><span class="dot-red"></span>Marketplace setup — Amazon, Flipkart, Shopify</div>
+          <div class="gap-item"><span class="dot-red"></span>Meta + Google ads — acquisition running</div>
+          <div class="gap-item"><span class="dot-red"></span>Social content — posts, reels, UGC, banners</div>
+          <div class="gap-item"><span class="dot-red"></span>Analytics dashboard — CAC, ROAS, conversion</div>
+          <div class="gap-item"><span class="dot-red"></span>Retention engine — so customers come back</div>
+          <div class="insight-badge">
+            <div class="ib-icon">🎯</div>
+            <div>
+              <div class="ib-text">Good launches are measured by traction.</div>
+              <div class="ib-sub">CAC. ROAS. Repeat rate. Conversion. Real numbers beat assumptions.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT WE BUILD V1 -->
+<section class="build" id="v1-build">
+  <div class="wrap">
+    <div class="build-header reveal">
+      <div>
+        <span class="eyebrow">What We Build</span>
+        <h2>The full digital stack.<br>End to end.</h2>
+      </div>
+      <p>Not just a website. The entire machine — store, ads, content, analytics, retention. Built in parallel. Live in 45 days.</p>
+    </div>
+    <div class="phase-grid">
+      <div class="phase-card reveal">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Phase 01</div>
+        <h3>Digital Strategy</h3>
+        <div class="phase-timing">Days 1–15</div>
+        <ul class="phase-items">
+          <li>Digital hypothesis — your brand's online positioning</li>
+          <li>Competitor landscape & demand analysis</li>
+          <li>Story angle validation — 3 versions, A/B tested</li>
+          <li>Channel strategy: which platforms, which order</li>
+          <li>Requirement gathering with AI-assisted research</li>
+        </ul>
+      </div>
+      <div class="phase-card reveal" style="transition-delay:.1s;">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Phase 02</div>
+        <h3>Launch E-Commerce</h3>
+        <div class="phase-timing">Days 15–45</div>
+        <ul class="phase-items">
+          <li>D2C store live on Shopify (headless, CRO-optimised)</li>
+          <li>Amazon & Flipkart marketplace setup</li>
+          <li>Product photography & AI brand asset generation</li>
+          <li>Meta + Google Ads — first campaigns running</li>
+          <li>Social kit: 3-month content calendar, reels, UGC</li>
+        </ul>
+      </div>
+      <div class="phase-card reveal" style="transition-delay:.2s;">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Phase 03</div>
+        <h3>Growth Optimisation</h3>
+        <div class="phase-timing">Month 2–3</div>
+        <ul class="phase-items">
+          <li>One View Report: CAC, ROAS, funnel, channel winners</li>
+          <li>Insights digest — critical issues & opportunities</li>
+          <li>A/B testing on landing pages & ad creatives</li>
+          <li>Retention engine: loyalty, referral, post-purchase</li>
+          <li>Sequenced roadmap with projected revenue</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE V1 -->
+<section class="timeline-section" id="v1-timeline">
+  <div class="wrap">
+    <div class="timeline-intro reveal">
+      <span class="eyebrow">The 45-Day Digital Sprint</span>
+      <h2>From brand-ready<br>to sales-ready.</h2>
+      <p>Every week has a clear deliverable. You always know what's live, what's next, and what the number is.</p>
+    </div>
+    <div class="tl-track reveal">
+      <div class="tl-item">
+        <div class="tl-dot">🧭</div>
+        <div class="tl-week">Week 1–2</div>
+        <div class="tl-label">Strategy & Architecture</div>
+        <div class="tl-sub">Digital hypothesis, channel plan, store architecture</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">🏗️</div>
+        <div class="tl-week">Week 3–4</div>
+        <div class="tl-label">Store Live</div>
+        <div class="tl-sub">Shopify + marketplaces, product pages, CRO baked in</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">📢</div>
+        <div class="tl-week">Week 5–6</div>
+        <div class="tl-label">Ads & Content Running</div>
+        <div class="tl-sub">Meta + Google live, social calendar flowing, UGC pipeline</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="border-color:var(--green);background:var(--green-glow);">📈</div>
+        <div class="tl-week">Week 7+</div>
+        <div class="tl-label">Data & Traction</div>
+        <div class="tl-sub">Analytics live, first CAC/ROAS numbers, and early traction taking shape</div>
+      </div>
+    </div>
+    <div class="tl-cta reveal">
+      <div class="tl-cta-text">
+        <h3>Your launch window is closer than you think.</h3>
+        <p>Every week without the digital engine is a week without data. Strong launches are built on traction, not assumptions.</p>
+      </div>
+      <a href="#v1-contact" class="btn-pill">Start the Sprint →</a>
+    </div>
+  </div>
+</section>
+
+<!-- AI WORKFLOW V1 -->
+<section class="ai-section">
+  <div class="wrap">
+    <div class="ai-grid">
+      <div class="ai-left reveal">
+        <span class="eyebrow">How We Work</span>
+        <h2>AI-native workflow.<br>Human judgment.</h2>
+        <p>We work with AI the way you do — to move fast, not replace thinking. Our proprietary prompt library is built specifically for consumer brands. Strategy and quality stay human. Speed and volume go to AI.</p>
+        <div class="ai-flow">
+          <div class="ai-step">
+            <div class="ai-step-icon" style="background:rgba(15,23,42,.06);">📄</div>
+            Brand brief + context docs<span class="ai-step-arrow">→</span>
+          </div>
+          <div class="ai-step">
+            <div class="ai-step-icon" style="background:rgba(34,197,94,.1);">🤖</div>
+            AI-powered research & ideation (Claude, Cursor)<span class="ai-step-arrow">→</span>
+          </div>
+          <div class="ai-step">
+            <div class="ai-step-icon" style="background:rgba(15,23,42,.06);">🎨</div>
+            Design to code: Figma → Shopify (live)<span class="ai-step-arrow">→</span>
+          </div>
+          <div class="ai-step" style="border-color:var(--green-border);background:var(--green-glow);">
+            <div class="ai-step-icon" style="background:rgba(34,197,94,.15);">🚀</div>
+            Measure → Iterate → Scale
+          </div>
+        </div>
+      </div>
+      <div class="reveal" style="transition-delay:.15s;">
+        <div class="ai-tools">
+          <div class="ai-tool"><div class="tool-icon">✳️</div><div><div class="tool-name">Claude</div><div class="tool-use">Strategy + code</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#1a1a2e;">⚡</div><div><div class="tool-name">Cursor</div><div class="tool-use">Vibe coding</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#4a1259;">🖼</div><div><div class="tool-name">Midjourney</div><div class="tool-use">Brand assets</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#0d3b7a;">🎯</div><div><div class="tool-name">Figma AI</div><div class="tool-use">Design system</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#1a3a2a;">🛒</div><div><div class="tool-name">Shopify</div><div class="tool-use">Headless build</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#1d1d35;">📊</div><div><div class="tool-name">GA4 + Meta</div><div class="tool-use">Ads + analytics</div></div></div>
+        </div>
+        <div class="ai-claim">
+          <strong>Our CRO-optimised e-commerce component library</strong> cuts build time by 50% — without sacrificing conversion. Every element is battle-tested across 197+ product launches.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF V1 -->
+<section class="proof-section" id="v1-proof">
+  <div class="wrap">
+    <span class="eyebrow reveal">By the Numbers</span>
+    <h2 class="reveal" style="margin-bottom:40px;max-width:520px;">We know what strong early<br>traction looks like.</h2>
+    <div class="numbers-row reveal">
+      <div class="number-block"><div class="nb-val">197<span>+</span></div><div class="nb-label">Startups launched</div></div>
+      <div class="number-block"><div class="nb-val">$270<span>M+</span></div><div class="nb-label">Raised by clients</div></div>
+      <div class="number-block"><div class="nb-val">200<span>%</span></div><div class="nb-label">Conversion uplift</div></div>
+      <div class="number-block"><div class="nb-val">90<span>%</span></div><div class="nb-label">Retention & referrals</div></div>
+    </div>
+    <div class="case-grid reveal">
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo">CF</div><div><div class="case-brand">Coverfox</div><div class="case-cat">D2C Insurance · Digital-first</div></div></div>
+        <div class="case-challenge">Build a digital brand that converts unassisted — no sales rep in the loop.</div>
+        <div class="case-outcome">Unassisted conversion improved from industry average 4% to 12% — a 3× lift within months of launch.</div>
+        <span class="case-metric">3× conversion lift</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#1e40af;">AO</div><div><div class="case-brand">AsterOnline</div><div class="case-cat">Healthcare · D2C</div></div></div>
+        <div class="case-challenge">Full digital transformation for a healthcare brand entering D2C.</div>
+        <div class="case-outcome">User engagement and revenue nearly doubled within 12 months of redesign and digital relaunch.</div>
+        <span class="case-metric">~2× revenue in 12 months</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#7c3aed;">CV</div><div><div class="case-brand">Craftsvilla</div><div class="case-cat">Ethnic Fashion · D2C Marketplace</div></div></div>
+        <div class="case-challenge">Build a D2C marketplace identity that earns trust and drives first-time purchase.</div>
+        <div class="case-outcome">[Add real outcome — e.g. repeat purchase rate, GMV improvement]</div>
+        <span class="case-metric">+ [Metric] %</span>
+        <span class="placeholder">← Placeholder · Replace with real outcome</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#ea580c;">PL</div><div><div class="case-brand">Parentlane</div><div class="case-cat">Baby Products · D2C</div></div></div>
+        <div class="case-challenge">Design a warm, credible buying experience for first-time parents purchasing essential products.</div>
+        <div class="case-outcome">[Add real outcome — e.g. cart completion, CAC improvement]</div>
+        <span class="case-metric">+ [Metric] %</span>
+        <span class="placeholder">← Placeholder · Replace with real outcome</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY US V1 -->
+<section class="why-section">
+  <div class="wrap">
+    <div class="why-header reveal">
+      <span class="eyebrow green">Why DesignCoz</span>
+      <h2>A co-founder for your digital stack.<br>Not a vendor.</h2>
+      <p>We don't do handovers. We stay until the numbers are real, because that's what a strong launch actually needs.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-card reveal"><div class="why-icon">🏗️</div><h3>Full stack. One team.</h3><p>Strategy → design → code → ads → analytics → retention. No agency handoffs. No coordination overhead. One team accountable for the outcome.</p></div>
+      <div class="why-card reveal" style="transition-delay:.08s;"><div class="why-icon">⚡</div><h3>Built for 90-day timelines.</h3><p>Our AI-native workflow and pre-built CRO component library cut delivery time by 50%. We've shipped 197+ products. We know how to move fast without breaking things.</p></div>
+      <div class="why-card reveal" style="transition-delay:.16s;"><div class="why-icon">📊</div><h3>We measure launch metrics.</h3><p>CAC. ROAS. Repeat rate. Unassisted conversion. These are the numbers that show whether the brand is working, and we track them from Day 1.</p></div>
+      <div class="why-card reveal" style="transition-delay:.08s;"><div class="why-icon">🤖</div><h3>AI-native, not AI-buzzword.</h3><p>We have a proprietary prompt library built specifically for consumer brands. Claude, Cursor, Midjourney — not tools we dabble with, but workflows we've refined across 100+ launches.</p></div>
+      <div class="why-card reveal" style="transition-delay:.16s;"><div class="why-icon">🔁</div><h3>90% retention rate.</h3><p>Founders stay. That's the signal. Not because we lock them in — because the work keeps delivering after launch. Referrals are our primary growth channel.</p></div>
+      <div class="why-card reveal" style="transition-delay:.24s;"><div class="why-icon">🎯</div><h3>Outcome obsessed.</h3><p>We don't stop at "designed." We stop at "working." Every engagement is measured by conversion, acquisition cost, and revenue — not deliverables.</p></div>
+    </div>
+    <div class="why-header reveal" style="margin-top:64px;margin-bottom:24px;">
+      <span class="eyebrow green">The Founders</span>
+    </div>
+    <div class="founders-row reveal">
+      <div class="founder-card">
+        <div class="founder-av">DC</div>
+        <div><div class="founder-name">Devina Coutinho</div><div class="founder-cred">Co-Founder & CEO · Masters IDC, IIT Bombay · Ex-Google, Adobe, Tata Elxsi · 12+ years UX</div></div>
+      </div>
+      <div class="founder-card">
+        <div class="founder-av dark">AC</div>
+        <div><div class="founder-name">Althea Coutinho</div><div class="founder-cred">Co-Founder · Symbiosis Institute of Design · Ex-Paytm, Acko, Homelane, Coverfox · 8+ years with startups</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA V1 -->
+<section class="final-cta" id="v1-contact">
+  <div class="wrap" style="position:relative;z-index:1;">
+    <span class="eyebrow">Ready to Start</span>
+    <h2>Your launch is closer<br>than you think.</h2>
+    <p>Every week without the digital engine is a week without data. Let's fix that in 45 days.</p>
+    <div class="final-cta-btns">
+      <a href="tel:+917045709087" class="btn-pill dark">📞 +91 70457 09087</a>
+      <a href="mailto:hello@designcoz.com" class="btn-pill">Book a Strategy Call →</a>
+    </div>
+    <div class="contact-row">
+      <a href="mailto:hello@designcoz.com" class="contact-item"><span class="ci-dot">✉</span>hello@designcoz.com</a>
+      <a href="https://designcoz.com" class="contact-item" target="_blank"><span class="ci-dot">🌐</span>designcoz.com</a>
+      <span class="contact-item"><span class="ci-dot">📍</span>Mumbai · Andheri East</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <a href="https://designcoz.com" class="footer-logo">Design<span>Coz</span></a>
+  <p>© 2025 DesignCoz. Expert-led. AI-powered. Digital-first.</p>
+  <a href="mailto:hello@designcoz.com" style="font-size:12px;color:rgba(255,255,255,.4);text-decoration:none;">hello@designcoz.com</a>
+</footer>
+</div>
+</div><!-- end v1 -->
+
+
+<!-- ════════════════════════════════════════════════════
+     VARIANT 2 — Organic / Peer framing
+     No Demo Day, no program reference, no "co-founder" pitch
+     Tone: direct D2C operator speaking to another operator
+     ════════════════════════════════════════════════════ -->
+<div class="variant-panel" id="v2">
+<div class="site-wrap v2">
+
+<nav>
+  <div class="nav-wrap">
+    <a href="#" class="logo">Design<span>Coz</span></a>
+    <ul class="nav-links">
+      <li><a href="#v2-build">What We Build</a></li>
+      <li><a href="#v2-process">How It Works</a></li>
+      <li><a href="#v2-proof">Results</a></li>
+      <li><a href="#v2-contact" class="btn-pill" style="font-size:13px;padding:9px 18px;">Talk to Us →</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- TRUST BAR -->
+<div class="trust-bar">
+  <div class="trust-bar-inner">
+    <span class="trust-item"><span class="trust-dot"></span>197+ brands scaled</span>
+    <span class="trust-item"><span class="trust-dot"></span>Shopify + Amazon + Flipkart</span>
+    <span class="trust-item"><span class="trust-dot"></span>Meta & Google Ads</span>
+    <span class="trust-item"><span class="trust-dot"></span>Mumbai-based · 10 years</span>
+    <span class="trust-item"><span class="trust-dot"></span>90% client retention</span>
+  </div>
+</div>
+
+<!-- HERO V2 -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-content">
+        <div class="hero-tag">D2C Growth · Full-Stack Digital</div>
+        <h1>Brand done.<br><em>Now build the</em><br><em>machine that sells.</em></h1>
+        <p class="hero-sub">Your product is ready. Your brand looks great. What you need now is a digital engine that actually drives revenue — e-commerce, ads, content, and analytics, all running in 45 days.</p>
+        <div class="hero-ctas">
+          <a href="#v2-contact" class="btn-pill">Talk to Us →</a>
+          <a href="#v2-build" class="ghost">See what we build ↓</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="stat-n">197<span>+</span></div><div class="stat-l">Brands scaled</div></div>
+          <div><div class="stat-n">$270<span>M+</span></div><div class="stat-l">Raised by clients</div></div>
+          <div><div class="stat-n">3<span>×</span></div><div class="stat-l">Avg. conversion lift</div></div>
+          <div><div class="stat-n">45</div><div class="stat-l">Days to live</div></div>
+        </div>
+      </div>
+      <div class="hero-vis" aria-hidden="true">
+        <div class="vis-card vc1">
+          <div class="vc-icon" style="background:rgba(34,197,94,.1);">🛒</div>
+          <div class="vc-title">Store Live</div>
+          <div class="vc-sub">Shopify · Amazon · Flipkart</div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="--w:100%;"></div></div>
+            <div class="progress-label"><span>E-commerce</span><span>✓ Live</span></div>
+          </div>
+          <span class="vc-green">Week 4</span>
+        </div>
+        <div class="vis-phone">
+          <div class="phone-bar">
+            <div style="display:flex;gap:5px;">
+              <div class="phone-dot"></div><div class="phone-dot"></div><div class="phone-dot g"></div>
+            </div>
+            <div style="font-size:9px;color:rgba(255,255,255,.3);font-weight:600;">ANALYTICS</div>
+          </div>
+          <div class="phone-metric">
+            <div class="pm-label">Revenue This Week</div>
+            <div class="pm-val">₹1.4L</div>
+            <div class="pm-delta">↑ 34% vs last week</div>
+          </div>
+          <div class="phone-metric">
+            <div class="pm-label">ROAS</div>
+            <div class="pm-val white">3.8<span style="font-size:13px;color:rgba(255,255,255,.4);">x</span></div>
+            <div class="pm-delta">Meta + Google</div>
+          </div>
+          <div class="phone-bar-chart">
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+          </div>
+        </div>
+        <div class="vis-card vc2">
+          <div class="vc-icon" style="background:rgba(15,23,42,.06);">📈</div>
+          <div class="vc-title">ROAS Improving</div>
+          <div class="vc-sub">CAC · Repeat Rate · LTV</div>
+          <span class="vc-green">Revenue growing</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHT STRIP -->
+<section class="insight-strip" style="padding:64px 0;">
+  <div class="wrap">
+    <div style="text-align:center;margin-bottom:36px;">
+      <span class="eyebrow green">The gap every D2C brand hits</span>
+      <h2 style="color:#fff;max-width:560px;margin:0 auto;">Brand doesn't equal business.<br>The digital engine does.</h2>
+    </div>
+    <div class="insight-grid">
+      <div class="insight-cell">
+        <div class="ic-num">67%</div>
+        <div class="ic-label">of D2C brands with great packaging have zero paid acquisition running at launch</div>
+      </div>
+      <div class="insight-cell">
+        <div class="ic-num">4→12%</div>
+        <div class="ic-label">what optimised D2C conversion looks like vs industry average — that's our work with Coverfox</div>
+      </div>
+      <div class="insight-cell">
+        <div class="ic-num">45 days</div>
+        <div class="ic-label">from brand-ready to store live, ads running, and analytics tracking — that's the sprint</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REFRAME V2 — no Demo Day language -->
+<section class="reframe">
+  <div class="wrap">
+    <div class="reframe-grid">
+      <div class="reframe-left reveal">
+        <span class="eyebrow green">Where most brands stall</span>
+        <h2 style="color:#fff;">You've done the hard part.<br>Now comes the machine.</h2>
+        <p>Product built. Brand identity sorted. Packaging looking sharp. The part most founders underestimate is what comes after — building the digital infrastructure that actually drives sales.</p>
+        <ul class="done-list" style="margin-top:24px;">
+          <li><span class="chk">✓</span> Product is ready</li>
+          <li><span class="chk">✓</span> Logo & brand identity done</li>
+          <li><span class="chk">✓</span> Packaging designed</li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">D2C store converting</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Paid ads acquiring customers</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Analytics tracking real CAC</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Content pipeline running</span></li>
+          <li><span class="cross">—</span><span style="color:rgba(255,255,255,.45);">Repeat purchase rate growing</span></li>
+        </ul>
+      </div>
+      <div class="reveal" style="transition-delay:.15s;">
+        <div class="gap-card">
+          <div class="gap-card-title">The digital gap we close</div>
+          <div class="gap-item"><span class="dot-red"></span>D2C store — conversion-optimised, not just designed</div>
+          <div class="gap-item"><span class="dot-red"></span>Marketplaces — Amazon, Flipkart, Shopify, live</div>
+          <div class="gap-item"><span class="dot-red"></span>Performance ads — Meta + Google, acquisition running</div>
+          <div class="gap-item"><span class="dot-red"></span>Social content — posts, reels, UGC, banners, calendar</div>
+          <div class="gap-item"><span class="dot-red"></span>Analytics dashboard — CAC, ROAS, LTV, funnel</div>
+          <div class="gap-item"><span class="dot-red"></span>Retention — loyalty, referral, post-purchase sequences</div>
+          <div class="insight-badge">
+            <div class="ib-icon">⚡</div>
+            <div>
+              <div class="ib-text">All of this. 45 days. One team.</div>
+              <div class="ib-sub">Not handed off — owned end to end until the numbers are real.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT WE BUILD V2 -->
+<section class="build" id="v2-build">
+  <div class="wrap">
+    <div class="build-header reveal">
+      <div>
+        <span class="eyebrow">What We Build</span>
+        <h2>The full digital stack,<br>end to end.</h2>
+      </div>
+      <p>Not just a website. Not just an ad campaign. The complete machine — store, ads, content, analytics, and retention — built simultaneously and live in 45 days.</p>
+    </div>
+    <div class="phase-grid">
+      <div class="phase-card reveal">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Phase 01</div>
+        <h3>Digital Strategy</h3>
+        <div class="phase-timing">Days 1–15</div>
+        <ul class="phase-items">
+          <li>Online positioning — where you win vs. competitors</li>
+          <li>Channel strategy: which platforms, in what order</li>
+          <li>Demand & competitor analysis with AI-assist</li>
+          <li>3 story angles tested before we build anything</li>
+          <li>Store architecture mapped to conversion goals</li>
+        </ul>
+      </div>
+      <div class="phase-card reveal" style="transition-delay:.1s;">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Phase 02</div>
+        <h3>Build & Launch</h3>
+        <div class="phase-timing">Days 15–45</div>
+        <ul class="phase-items">
+          <li>CRO-optimised Shopify store, live and converting</li>
+          <li>Amazon & Flipkart marketplace setup</li>
+          <li>AI-generated brand assets + product photography</li>
+          <li>Meta + Google Ads — first acquisition campaigns</li>
+          <li>Social kit: content calendar, reels, UGC pipeline</li>
+        </ul>
+      </div>
+      <div class="phase-card reveal" style="transition-delay:.2s;">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Phase 03</div>
+        <h3>Scale & Optimise</h3>
+        <div class="phase-timing">Month 2–3</div>
+        <ul class="phase-items">
+          <li>One View Report: what's working, what's bleeding money</li>
+          <li>A/B tests on landing pages, ads, product pages</li>
+          <li>Retention engine: loyalty, referral, post-purchase</li>
+          <li>Sequenced roadmap with projected revenue</li>
+          <li>Monthly insights digest — act fast, not quarterly</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HONEST POSITIONING — V2 specific section -->
+<section class="honest-section">
+  <div class="wrap">
+    <div class="honest-grid">
+      <div class="honest-left reveal">
+        <span class="eyebrow">Why Not DIY</span>
+        <h2>You could build this yourself.<br>Here's the honest math.</h2>
+        <p>If you're AI-literate and have time, you could probably piece this together. But "could" and "in 45 days with a conversion rate that actually works" are different things.</p>
+        <table class="compare-table" style="margin-top:8px;">
+          <thead>
+            <tr>
+              <th>What you need</th>
+              <th style="text-align:center;">DIY</th>
+              <th style="text-align:center;">DesignCoz</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CRO-optimised store</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Paid ads with real ROAS</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Content calendar running</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Analytics & CAC tracking</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>All of this in 45 days</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="honest-right reveal" style="transition-delay:.15s;">
+        <div class="honest-right-title">What you actually get with us</div>
+        <div class="honest-item">
+          <div class="hi-icon">🧱</div>
+          <div>
+            <div class="hi-title">Pre-built, battle-tested components</div>
+            <div class="hi-sub">Our CRO library has 80+ conversion-tested patterns from 197+ launches. No experimenting on your budget.</div>
+          </div>
+        </div>
+        <div class="honest-item">
+          <div class="hi-icon">⚡</div>
+          <div>
+            <div class="hi-title">AI-native speed, not AI-buzzword</div>
+            <div class="hi-sub">Claude, Cursor, Figma AI, Midjourney — real workflows we've refined across 100+ products. Not tools we dabble with.</div>
+          </div>
+        </div>
+        <div class="honest-item">
+          <div class="hi-icon">📊</div>
+          <div>
+            <div class="hi-title">We measure revenue, not deliverables</div>
+            <div class="hi-sub">CAC, ROAS, repeat rate — tracked from Day 1, not an afterthought. The work doesn't stop when the store goes live.</div>
+          </div>
+        </div>
+        <div class="honest-item">
+          <div class="hi-icon">🔁</div>
+          <div>
+            <div class="hi-title">90% retention. Founders stay.</div>
+            <div class="hi-sub">That's the signal. Not because we lock them in — because the work keeps delivering after launch. Referrals run our pipeline.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE V2 -->
+<section class="timeline-section" id="v2-process">
+  <div class="wrap">
+    <div class="timeline-intro reveal">
+      <span class="eyebrow">The 45-Day Sprint</span>
+      <h2>Clear weeks.<br>Clear deliverables.</h2>
+      <p>You always know what's being built, what's live, and what the number is. No vague "ongoing design work."</p>
+    </div>
+    <div class="tl-track reveal">
+      <div class="tl-item">
+        <div class="tl-dot">🧭</div>
+        <div class="tl-week">Week 1–2</div>
+        <div class="tl-label">Strategy & Architecture</div>
+        <div class="tl-sub">Positioning, channel plan, store structure mapped</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">🏗️</div>
+        <div class="tl-week">Week 3–4</div>
+        <div class="tl-label">Store Live</div>
+        <div class="tl-sub">Shopify + marketplaces live, product pages CRO-ready</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">📢</div>
+        <div class="tl-week">Week 5–6</div>
+        <div class="tl-label">Ads & Content Running</div>
+        <div class="tl-sub">First Meta + Google campaigns live, content calendar flowing</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="border-color:var(--green);background:var(--green-glow);">📈</div>
+        <div class="tl-week">Week 7+</div>
+        <div class="tl-label">Real Numbers</div>
+        <div class="tl-sub">CAC, ROAS, conversion data — real traction, not projections</div>
+      </div>
+    </div>
+    <div class="tl-cta reveal">
+      <div class="tl-cta-text">
+        <h3>Every week without the machine is a week without data.</h3>
+        <p>And without data, you're guessing — on product, on messaging, on spend. Let's stop guessing.</p>
+      </div>
+      <a href="#v2-contact" class="btn-pill">Start the Sprint →</a>
+    </div>
+  </div>
+</section>
+
+<!-- AI WORKFLOW V2 -->
+<section class="ai-section">
+  <div class="wrap">
+    <div class="ai-grid">
+      <div class="ai-left reveal">
+        <span class="eyebrow">How We Work</span>
+        <h2>We use AI the way<br>you do. To move fast.</h2>
+        <p>Not as a buzzword. We've built a proprietary prompt library specifically for consumer brands. The strategy and quality judgments stay human. The research, generation, and iteration speed goes to AI.</p>
+        <div class="ai-flow" style="margin-top:24px;">
+          <div class="ai-step">
+            <div class="ai-step-icon" style="background:rgba(15,23,42,.06);">📄</div>
+            Your brand brief + product context<span class="ai-step-arrow">→</span>
+          </div>
+          <div class="ai-step">
+            <div class="ai-step-icon" style="background:rgba(34,197,94,.1);">🤖</div>
+            AI research, ideation & copy (Claude + Cursor)<span class="ai-step-arrow">→</span>
+          </div>
+          <div class="ai-step">
+            <div class="ai-step-icon" style="background:rgba(15,23,42,.06);">🎨</div>
+            Design to code: Figma → live Shopify store<span class="ai-step-arrow">→</span>
+          </div>
+          <div class="ai-step" style="border-color:var(--green-border);background:var(--green-glow);">
+            <div class="ai-step-icon" style="background:rgba(34,197,94,.15);">📊</div>
+            Measure → Optimise → Scale
+          </div>
+        </div>
+      </div>
+      <div class="reveal" style="transition-delay:.15s;">
+        <div class="ai-tools">
+          <div class="ai-tool"><div class="tool-icon">✳️</div><div><div class="tool-name">Claude</div><div class="tool-use">Strategy + code</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#1a1a2e;">⚡</div><div><div class="tool-name">Cursor</div><div class="tool-use">Vibe coding</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#4a1259;">🖼</div><div><div class="tool-name">Midjourney</div><div class="tool-use">Brand assets</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#0d3b7a;">🎯</div><div><div class="tool-name">Figma AI</div><div class="tool-use">Design system</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#1a3a2a;">🛒</div><div><div class="tool-name">Shopify</div><div class="tool-use">Headless build</div></div></div>
+          <div class="ai-tool"><div class="tool-icon" style="background:#1d1d35;">📊</div><div><div class="tool-name">GA4 + Meta</div><div class="tool-use">Ads + analytics</div></div></div>
+        </div>
+        <div class="ai-claim">
+          <strong>Our CRO component library has 80+ conversion-tested patterns</strong> from 197+ product launches — so we're not experimenting on your seed capital.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OBJECTION HANDLING — V2 specific -->
+<section class="questions-section">
+  <div class="wrap">
+    <div style="text-align:center;">
+      <span class="eyebrow">Honest Answers</span>
+      <h2 style="max-width:500px;margin:0 auto;">Questions founders actually ask us</h2>
+    </div>
+    <div class="q-grid">
+      <div class="q-card reveal">
+        <div class="q-label">Question 01</div>
+        <div class="q-text">"You're a design studio. Can you actually run ads and build analytics?"</div>
+        <div class="q-answer">Yes — and we have for 10 years. DesignCoz runs the full stack: strategy, store build, performance marketing, and analytics. <strong>Coverfox went from 4% to 12% unassisted conversion.</strong> AsterOnline nearly doubled revenue in a year. We're outcome people who design, not design people who claim outcomes.</div>
+      </div>
+      <div class="q-card reveal" style="transition-delay:.08s;">
+        <div class="q-label">Question 02</div>
+        <div class="q-text">"Have you worked with physical consumer brands — FMCG, D2C products?"</div>
+        <div class="q-answer">We have — Craftsvilla, Parentlane, Acko, Homelane are in the portfolio. Our digital conversion work translates directly to physical D2C products. <strong>We're clear about where we have deep history and where the process is proven but the vertical is newer</strong> — no agency-speak.</div>
+      </div>
+      <div class="q-card reveal" style="transition-delay:.16s;">
+        <div class="q-label">Question 03</div>
+        <div class="q-text">"Can you actually move fast enough? I need this live in 45 days."</div>
+        <div class="q-answer">That's why we built the AI workflow and the pre-built CRO library. <strong>45 days is our standard sprint — not a stretch goal.</strong> We've shipped 197+ products. We've worked with early-stage founders who needed to move yesterday. That's our normal.</div>
+      </div>
+      <div class="q-card reveal" style="transition-delay:.24s;">
+        <div class="q-label">Question 04</div>
+        <div class="q-text">"Is this worth spending on vs. just figuring it out with AI tools myself?"</div>
+        <div class="q-answer">Depends on how fast you need it, and how much each week of delay costs you. <strong>If you have 6 months and bandwidth to learn Meta ads, CRO, and Shopify — maybe not.</strong> If you have 45 days and limited runway to waste on experiments, our conversion library alone pays for the engagement.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF V2 -->
+<section class="proof-section" id="v2-proof">
+  <div class="wrap">
+    <span class="eyebrow reveal">Results We're Proud Of</span>
+    <h2 class="reveal" style="margin-bottom:40px;max-width:520px;">The work speaks.<br>Here's what it looks like.</h2>
+    <div class="numbers-row reveal">
+      <div class="number-block"><div class="nb-val">197<span>+</span></div><div class="nb-label">Brands scaled</div></div>
+      <div class="number-block"><div class="nb-val">$270<span>M+</span></div><div class="nb-label">Raised by clients</div></div>
+      <div class="number-block"><div class="nb-val">200<span>%</span></div><div class="nb-label">Conversion improvement</div></div>
+      <div class="number-block"><div class="nb-val">90<span>%</span></div><div class="nb-label">Client retention</div></div>
+    </div>
+    <div class="case-grid reveal">
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo">CF</div><div><div class="case-brand">Coverfox</div><div class="case-cat">D2C Insurance · Digital-first</div></div></div>
+        <div class="case-challenge">Build a digital brand that converts unassisted — no sales rep closing the deal.</div>
+        <div class="case-outcome">Unassisted conversion went from industry average 4% to 12% — a 3× lift within months of launch.</div>
+        <span class="case-metric">3× conversion lift</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#1e40af;">AO</div><div><div class="case-brand">AsterOnline</div><div class="case-cat">Healthcare · D2C</div></div></div>
+        <div class="case-challenge">Full digital transformation for a healthcare brand entering D2C for the first time.</div>
+        <div class="case-outcome">User engagement and revenue nearly doubled within 12 months of redesign and digital relaunch.</div>
+        <span class="case-metric">~2× revenue in 12 months</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#7c3aed;">CV</div><div><div class="case-brand">Craftsvilla</div><div class="case-cat">Ethnic Fashion · D2C Marketplace</div></div></div>
+        <div class="case-challenge">Build a D2C marketplace that earns first-time purchase trust from a sceptical audience.</div>
+        <div class="case-outcome">[Add real outcome — repeat purchase rate, GMV improvement]</div>
+        <span class="case-metric">+ [Metric] %</span>
+        <span class="placeholder">← Placeholder · Replace with real outcome</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#ea580c;">PL</div><div><div class="case-brand">Parentlane</div><div class="case-cat">Baby Products · D2C</div></div></div>
+        <div class="case-challenge">Build a warm, credible buying experience for first-time parents buying essential products online.</div>
+        <div class="case-outcome">[Add real outcome — cart completion, CAC improvement]</div>
+        <span class="case-metric">+ [Metric] %</span>
+        <span class="placeholder">← Placeholder · Replace with real outcome</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY US V2 -->
+<section class="why-section">
+  <div class="wrap">
+    <div class="why-header reveal">
+      <span class="eyebrow green">Why DesignCoz</span>
+      <h2>We're not a design studio<br>that dabbles in growth.</h2>
+      <p>We've been running full-stack digital for D2C brands since 2015. Strategy, store, ads, analytics, retention — owned end to end. That's not a pitch. It's just what we do.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-card reveal"><div class="why-icon">🏗️</div><h3>Full stack. One team.</h3><p>Strategy → design → code → ads → analytics → retention. No handoffs between agencies. No coordination overhead. One team, one bill, one accountability.</p></div>
+      <div class="why-card reveal" style="transition-delay:.08s;"><div class="why-icon">⚡</div><h3>45 days is our normal.</h3><p>Our AI-native workflow and pre-built CRO component library cut delivery time by 50%. 197+ products shipped. We know exactly what slows launches down — and how to avoid it.</p></div>
+      <div class="why-card reveal" style="transition-delay:.16s;"><div class="why-icon">📊</div><h3>Revenue metrics, not vanity metrics.</h3><p>CAC. ROAS. Repeat purchase rate. Unassisted conversion. We track these from Day 1 because they're the only numbers that matter for a D2C brand.</p></div>
+      <div class="why-card reveal" style="transition-delay:.08s;"><div class="why-icon">🤖</div><h3>AI-native. Actually.</h3><p>Proprietary prompt library built for consumer brands. Claude, Cursor, Midjourney, Figma AI — not tools we demo in meetings, but workflows we run across every client.</p></div>
+      <div class="why-card reveal" style="transition-delay:.16s;"><div class="why-icon">🔁</div><h3>90% retention rate.</h3><p>Founders stay because the work keeps delivering after launch — not because we locked them in. Our primary growth channel is referrals. That's the signal.</p></div>
+      <div class="why-card reveal" style="transition-delay:.24s;"><div class="why-icon">🎯</div><h3>We stop at "working," not "designed."</div><p>The engagement isn't done when the store goes live. It's done when the CAC is defensible, the ROAS is real, and the repeat rate is growing.</p></div>
+    </div>
+    <div class="why-header reveal" style="margin-top:64px;margin-bottom:24px;">
+      <span class="eyebrow green">Who's Behind This</span>
+    </div>
+    <div class="founders-row reveal">
+      <div class="founder-card">
+        <div class="founder-av">DC</div>
+        <div><div class="founder-name">Devina Coutinho</div><div class="founder-cred">Co-Founder & CEO · Masters IDC, IIT Bombay · Ex-Google, Adobe, Tata Elxsi · 12+ years UX & growth</div></div>
+      </div>
+      <div class="founder-card">
+        <div class="founder-av dark">AC</div>
+        <div><div class="founder-name">Althea Coutinho</div><div class="founder-cred">Co-Founder · Symbiosis Institute of Design · Ex-Paytm, Acko, Homelane, Coverfox · 8+ years startup digital</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA V2 -->
+<section class="final-cta" id="v2-contact">
+  <div class="wrap" style="position:relative;z-index:1;">
+    <span class="eyebrow">Let's Talk</span>
+    <h2>You have a brand.<br>Let's build the engine.</h2>
+    <p>30-minute call. We'll map out exactly what the 45-day sprint looks like for your product — no deck, no fluff.</p>
+    <div class="final-cta-btns">
+      <a href="tel:+917045709087" class="btn-pill dark">📞 +91 70457 09087</a>
+      <a href="mailto:hello@designcoz.com" class="btn-pill">Book a Call →</a>
+    </div>
+    <div class="contact-row">
+      <a href="mailto:hello@designcoz.com" class="contact-item"><span class="ci-dot">✉</span>hello@designcoz.com</a>
+      <a href="https://designcoz.com" class="contact-item" target="_blank"><span class="ci-dot">🌐</span>designcoz.com</a>
+      <span class="contact-item"><span class="ci-dot">📍</span>Mumbai · Andheri East</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <a href="https://designcoz.com" class="footer-logo">Design<span>Coz</span></a>
+  <p>© 2025 DesignCoz. Expert-led. AI-powered. Digital-first.</p>
+  <a href="mailto:hello@designcoz.com" style="font-size:12px;color:rgba(255,255,255,.4);text-decoration:none;">hello@designcoz.com</a>
+</footer>
+</div>
+</div><!-- end v2 -->
+
+
+<!-- ════════════════════════════════════════════════════
+     VARIANT 3 — Service stack framing
+     High-level, Foundery-ready, without insider context
+     ════════════════════════════════════════════════════ -->
+<div class="variant-panel" id="v3">
+<div class="site-wrap v3">
+
+<nav>
+  <div class="nav-wrap">
+    <a href="#" class="logo">Design<span>Coz</span></a>
+    <ul class="nav-links">
+      <li><a href="#v3-services">Services</a></li>
+      <li><a href="#v3-selection">How We Fit</a></li>
+      <li><a href="#v3-proof">Results</a></li>
+      <li><a href="#v3-contact" class="btn-pill" style="font-size:13px;padding:9px 18px;">Schedule a Call →</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="trust-bar">
+  <div class="trust-bar-inner">
+    <span class="trust-item"><span class="trust-dot"></span>Consumer brand launch specialists</span>
+    <span class="trust-item"><span class="trust-dot"></span>0 to 1 digital execution experts</span>
+    <span class="trust-item"><span class="trust-dot"></span>Strategy, build, and growth under one roof</span>
+    <span class="trust-item"><span class="trust-dot"></span>Outcome-led commerce systems</span>
+    <span class="trust-item"><span class="trust-dot"></span>90% retention & referrals</span>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-content">
+        <div class="hero-tag">Consumer Brand Launch Experts</div>
+        <h1>Launch fast.<br><em>Look sharp.</em><br><em>Sell smarter.</em></h1>
+        <p class="hero-sub">We help consumer brands go from idea-in-hand to market-ready fast. Store, content, ads, analytics, growth, all working together so you do not just launch, you launch with momentum, often in as little as 45 days.</p>
+        <div class="hero-ctas">
+          <a href="#v3-contact" class="btn-pill">Schedule a Call →</a>
+          <a href="#v3-selection" class="ghost">See how we help ↓</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="stat-n">197<span>+</span></div><div class="stat-l">Products supported</div></div>
+          <div><div class="stat-n">$270<span>M+</span></div><div class="stat-l">Raised by clients</div></div>
+          <div><div class="stat-n">90<span>%</span></div><div class="stat-l">Retention rate</div></div>
+          <div><div class="stat-n">45</div><div class="stat-l">Days to launch</div></div>
+        </div>
+      </div>
+      <div class="hero-vis" aria-hidden="true">
+        <div class="vis-card vc1">
+          <div class="vc-icon" style="background:rgba(34,197,94,.1);">🛍</div>
+          <div class="vc-title">Launch Stack</div>
+          <div class="vc-sub">Store · Content · Ads · Analytics</div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="--w:100%;"></div></div>
+            <div class="progress-label"><span>Execution</span><span>Connected end to end</span></div>
+          </div>
+          <span class="vc-green">Everything moves together</span>
+        </div>
+        <div class="vis-phone">
+          <div class="phone-bar">
+            <div style="display:flex;gap:5px;">
+              <div class="phone-dot"></div><div class="phone-dot"></div><div class="phone-dot g"></div>
+            </div>
+            <div style="font-size:9px;color:rgba(255,255,255,.3);font-weight:600;">GROWTH SNAPSHOT</div>
+          </div>
+          <div class="phone-metric">
+            <div class="pm-label">Go Live</div>
+            <div class="pm-val">45</div>
+            <div class="pm-delta">Days, not months</div>
+          </div>
+          <div class="phone-metric">
+            <div class="pm-label">What We Track</div>
+            <div class="pm-val white">ROAS</div>
+            <div class="pm-delta">CAC, conversion, repeat rate</div>
+          </div>
+          <div class="phone-bar-chart">
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+            <div class="pbc"><div class="pbc-fill"></div></div>
+          </div>
+        </div>
+        <div class="vis-card vc2">
+          <div class="vc-icon" style="background:rgba(15,23,42,.06);">✅</div>
+          <div class="vc-title">Built for Launch</div>
+          <div class="vc-sub">Brand, growth, and execution in one flow</div>
+          <span class="vc-green">From first impression to first traction</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="insight-strip">
+  <div class="wrap">
+    <div class="insight-grid reveal">
+      <div class="insight-cell">
+        <div class="ic-num">01</div>
+        <div class="ic-label">A launch works better when the store, content, ads, and analytics are built together, not one by one.</div>
+      </div>
+      <div class="insight-cell">
+        <div class="ic-num">02</div>
+        <div class="ic-label">Going live is easy. Going live with the right offer, channels, and tracking is what actually gives you a shot.</div>
+      </div>
+      <div class="insight-cell">
+        <div class="ic-num">03</div>
+        <div class="ic-label">Design alone is not enough. Growth alone is not enough. The win comes when both are built for outcomes from day one.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="build" id="v3-services">
+  <div class="wrap">
+    <div class="build-header reveal">
+      <div>
+        <span class="eyebrow">Core Services</span>
+        <h2>Everything you need to<br>launch like it matters.</h2>
+      </div>
+      <p>We help consumer brands launch with the stuff that actually matters: clear strategy, a sharp store, strong creative, paid acquisition, and numbers you can learn from fast, with a launch motion built to move in around 45 days.</p>
+    </div>
+    <div class="phase-grid">
+      <div class="phase-card reveal">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Service 01</div>
+        <h3>Launch Strategy</h3>
+        <div class="phase-timing">What to say, where to launch, what to prioritise</div>
+        <ul class="phase-items">
+          <li>Launch strategy based on product, margin, demand, and audience</li>
+          <li>Competitor landscape and digital differentiation review</li>
+          <li>Offer, story, and funnel strategy before production begins</li>
+          <li>Channel architecture mapped to conversion and growth goals</li>
+          <li>Clear launch priorities so you move fast without guessing</li>
+        </ul>
+      </div>
+      <div class="phase-card reveal" style="transition-delay:.1s;">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Service 02</div>
+        <h3>Build & Launch</h3>
+        <div class="phase-timing">Storefront, content, campaigns, and go-live</div>
+        <ul class="phase-items">
+          <li>Shopify or headless commerce built to convert</li>
+          <li>Marketplace setup where it actually makes sense</li>
+          <li>Content, creative, UGC, and campaign assets produced in parallel</li>
+          <li>Meta and Google campaigns launched with proper tracking</li>
+          <li>Senior oversight across design, code, and launch quality</li>
+        </ul>
+      </div>
+      <div class="phase-card reveal" style="transition-delay:.2s;">
+        <div class="phase-accent"></div>
+        <div class="phase-num">Service 03</div>
+        <h3>Optimise & Grow</h3>
+        <div class="phase-timing">What happens after you go live</div>
+        <ul class="phase-items">
+          <li>Weekly reporting on CAC, ROAS, conversion, and repeat rate</li>
+          <li>A/B testing across product pages, landing pages, and creatives</li>
+          <li>Retention flows, loyalty hooks, and post-purchase journeys</li>
+          <li>Clear insights, not bloated dashboards</li>
+          <li>A roadmap tied to growth, not just deliverables</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="honest-section" id="v3-selection">
+  <div class="wrap">
+    <div class="honest-grid">
+      <div class="honest-left reveal">
+        <span class="eyebrow">How We Fit</span>
+        <h2>Best for brands that want more than just a nice-looking site.</h2>
+        <p>We fit best when the goal is simple: launch properly, make the brand feel strong online, and start learning from real users and real numbers fast.</p>
+        <table class="compare-table" style="margin-top:8px;">
+          <thead>
+            <tr>
+              <th>What a strong launch needs</th>
+              <th style="text-align:center;">Typical setup</th>
+              <th style="text-align:center;">DesignCoz</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Strategic clarity before execution</td>
+              <td><div class="tc-no" style="margin:auto;">~</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Store + ads + analytics under one team</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Senior judgment with AI-enabled speed</td>
+              <td><div class="tc-no" style="margin:auto;">~</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Outcome metrics tracked from week one</td>
+              <td><div class="tc-no" style="margin:auto;">✕</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+            <tr>
+              <td>Structured 0 to 1 launch motion with clear ownership</td>
+              <td><div class="tc-no" style="margin:auto;">~</div></td>
+              <td><div class="tc-yes" style="margin:auto;">✓</div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="honest-right reveal" style="transition-delay:.15s;">
+        <div class="honest-right-title">Why this works</div>
+        <div class="honest-item">
+          <div class="hi-icon">🧩</div>
+          <div>
+            <div class="hi-title">Built for consumer brands</div>
+            <div class="hi-sub">We think about how consumer brands launch, sell, acquire, and retain, not just how they look on a screen.</div>
+          </div>
+        </div>
+        <div class="honest-item">
+          <div class="hi-icon">📦</div>
+          <div>
+            <div class="hi-title">0 to 1 is our zone</div>
+            <div class="hi-sub">We are built for early launches where priorities, channels, storefront, and performance all need to come together quickly.</div>
+          </div>
+        </div>
+        <div class="honest-item">
+          <div class="hi-icon">📈</div>
+          <div>
+            <div class="hi-title">We care about outcomes</div>
+            <div class="hi-sub">Conversion, CAC, ROAS, repeat purchase, and revenue quality shape the work from the start, so the launch is measurable, not just pretty.</div>
+          </div>
+        </div>
+        <div class="honest-item">
+          <div class="hi-icon">🤝</div>
+          <div>
+            <div class="hi-title">Nothing works in isolation</div>
+            <div class="hi-sub">Strategy, build, growth, and analytics move together, so the launch feels tighter and the decisions get smarter faster.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="timeline-section">
+  <div class="wrap">
+    <div class="timeline-intro reveal">
+      <span class="eyebrow">How The Service Runs</span>
+      <h2>A 0 to 1 launch motion.<br>Fast, clear, and built to perform.</h2>
+      <p>We move from strategy into launch, acquisition, measurement, and optimisation through a simple weekly flow, so you always know what is being built and why it matters.</p>
+    </div>
+    <div class="tl-track reveal">
+      <div class="tl-item">
+        <div class="tl-dot">🧭</div>
+        <div class="tl-week">Week 1</div>
+        <div class="tl-label">Align & Prioritise</div>
+        <div class="tl-sub">Business goals, offer hierarchy, launch scope, and funnel priorities</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">🏗️</div>
+        <div class="tl-week">Week 2–4</div>
+        <div class="tl-label">Build the Launch Layer</div>
+        <div class="tl-sub">Store, pages, content system, tracking, user journeys, and creative assets</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">📢</div>
+        <div class="tl-week">Week 4–6</div>
+        <div class="tl-label">Go Live & Acquire</div>
+        <div class="tl-sub">Campaigns launched, content publishing starts, data collection begins</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="border-color:var(--green);background:var(--green-glow);">📊</div>
+        <div class="tl-week">Week 6+</div>
+        <div class="tl-label">Optimise With Real Data</div>
+        <div class="tl-sub">Weekly readouts, test cycles, sharper budget decisions, and clearer growth signals</div>
+      </div>
+    </div>
+    <div class="tl-cta reveal">
+      <div class="tl-cta-text">
+        <h3>The best launches feel fast because everything is connected.</h3>
+        <p>You are not waiting on one team after another. Strategy, build, growth, and data move together, which gets you to traction faster.</p>
+      </div>
+      <a href="#v3-contact" class="btn-pill">See If We're the Right Fit →</a>
+    </div>
+  </div>
+</section>
+
+<section class="proof-section" id="v3-proof">
+  <div class="wrap">
+    <span class="eyebrow reveal">Proof Of Execution</span>
+    <h2 class="reveal" style="margin-bottom:40px;max-width:560px;">Proof that good launch thinking turns into real results.</h2>
+    <div class="numbers-row reveal">
+      <div class="number-block"><div class="nb-val">197<span>+</span></div><div class="nb-label">Products and brands served</div></div>
+      <div class="number-block"><div class="nb-val">$270<span>M+</span></div><div class="nb-label">Raised by clients</div></div>
+      <div class="number-block"><div class="nb-val">200<span>%</span></div><div class="nb-label">Conversion improvement achieved</div></div>
+      <div class="number-block"><div class="nb-val">90<span>%</span></div><div class="nb-label">Retention and referrals</div></div>
+    </div>
+    <div class="case-grid reveal">
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo">CF</div><div><div class="case-brand">Coverfox</div><div class="case-cat">Launch and conversion</div></div></div>
+        <div class="case-challenge">Build a digital buying experience that customers could trust and complete without sales assistance.</div>
+        <div class="case-outcome">Unassisted conversion improved from industry average 4% to 12%, showing what strong UX and conversion-focused execution can do.</div>
+        <span class="case-metric">3× conversion lift</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#1e40af;">AO</div><div><div class="case-brand">AsterOnline</div><div class="case-cat">D2C growth</div></div></div>
+        <div class="case-challenge">Translate a healthcare brand into a revenue-producing digital channel with stronger engagement.</div>
+        <div class="case-outcome">User engagement and revenue nearly doubled within a year of redesign and relaunch.</div>
+        <span class="case-metric">~2× revenue in 12 months</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#7c3aed;">CV</div><div><div class="case-brand">Craftsvilla</div><div class="case-cat">Consumer-commerce trust</div></div></div>
+        <div class="case-challenge">Strengthen first-purchase confidence in a crowded D2C marketplace environment.</div>
+        <div class="case-outcome">Relevant precedent for brands that need digital trust, merchandising clarity, and scalable conversion thinking.</div>
+        <span class="case-metric">Consumer-commerce fit</span>
+      </div>
+      <div class="case-card">
+        <div class="case-top"><div class="case-logo" style="background:#ea580c;">PL</div><div><div class="case-brand">Parentlane</div><div class="case-cat">Consumer product UX</div></div></div>
+        <div class="case-challenge">Create a clearer, more credible buying journey for a family-focused product brand.</div>
+        <div class="case-outcome">Useful proof that DesignCoz can shape trust-heavy product experiences, not just sleek visuals.</div>
+        <span class="case-metric">Trust-led UX execution</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="questions-section">
+  <div class="wrap">
+    <div style="text-align:center;">
+      <span class="eyebrow">Key Questions</span>
+      <h2 style="max-width:620px;margin:0 auto;">What you should expect from a real launch partner.</h2>
+    </div>
+    <div class="q-grid">
+      <div class="q-card reveal">
+        <div class="q-label">Question 01</div>
+        <div class="q-text">Can they actually take a consumer brand from 0 to 1 online?</div>
+        <div class="q-answer">Yes. We take brands from early launch planning into storefront, campaigns, analytics, and optimisation through one connected service layer.</div>
+      </div>
+      <div class="q-card reveal" style="transition-delay:.08s;">
+        <div class="q-label">Question 02</div>
+        <div class="q-text">Will strategy, build, media, and analytics work together or feel disconnected?</div>
+        <div class="q-answer"><strong>They work together.</strong> We do not treat launch, growth, and performance as separate exercises. Each part is designed to make the next part stronger.</div>
+      </div>
+      <div class="q-card reveal" style="transition-delay:.16s;">
+        <div class="q-label">Question 03</div>
+        <div class="q-text">Can it move fast without becoming messy?</div>
+        <div class="q-answer">Yes. Our 45-day motion is supported by internal systems, conversion-tested components, and an AI-enabled workflow that keeps speed high and quality tight.</div>
+      </div>
+      <div class="q-card reveal" style="transition-delay:.24s;">
+        <div class="q-label">Question 04</div>
+        <div class="q-text">Is this just design, or does it actually help the brand grow?</div>
+        <div class="q-answer">It is built to help the brand grow. The work moves beyond visuals into launch readiness, measurable performance, and ongoing optimisation.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="why-section">
+  <div class="wrap">
+    <div class="why-header reveal">
+      <span class="eyebrow green">Why DesignCoz</span>
+      <h2>Consumer-brand launch experts.<br>Digital experts. Growth-minded from day one.</h2>
+      <p>DesignCoz combines strategy, commerce, design, launch, acquisition, and analytics so the digital experience works as a business system, not a set of disconnected deliverables.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-card reveal"><div class="why-icon">🧱</div><h3>Specialised for consumer brands.</h3><p>We understand how consumer brands need to launch, sell, acquire, convert, and retain, so the work is grounded in reality, not generic website thinking.</p></div>
+      <div class="why-card reveal" style="transition-delay:.08s;"><div class="why-icon">🚀</div><h3>0 to 1 launch expertise.</h3><p>We help take brands from early planning into live storefronts, campaigns, measurement, and traction with a clear launch motion.</p></div>
+      <div class="why-card reveal" style="transition-delay:.16s;"><div class="why-icon">📊</div><h3>Outcomes over output.</h3><p>Conversion, CAC, ROAS, repeat purchase, and revenue quality are built into the process from the start.</p></div>
+      <div class="why-card reveal" style="transition-delay:.08s;"><div class="why-icon">🔗</div><h3>Nothing works in isolation.</h3><p>Strategy, storefront, campaigns, analytics, and optimisation work together as one system, which leads to stronger launches and smarter decisions.</p></div>
+      <div class="why-card reveal" style="transition-delay:.16s;"><div class="why-icon">⚡</div><h3>Fast without becoming chaotic.</h3><p>AI-native workflows and conversion-tested building blocks reduce delivery time while senior oversight keeps the launch sharp.</p></div>
+      <div class="why-card reveal" style="transition-delay:.24s;"><div class="why-icon">🛒</div><h3>Built for what comes next.</h3><p>The work does not stop at launch. The system is designed to learn from real data and improve once the brand is in market.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta" id="v3-contact">
+  <div class="wrap" style="position:relative;z-index:1;">
+    <span class="eyebrow">Next Step</span>
+    <h2>Launch with a stack that<br>actually helps you grow.</h2>
+    <p>We’ll shape the right mix of strategy, commerce, launch, and growth services around the brand so everything feels connected from day one and ready to move fast.</p>
+    <div class="final-cta-btns">
+      <a href="tel:+917045709087" class="btn-pill dark">📞 +91 70457 09087</a>
+      <a href="mailto:hello@designcoz.com" class="btn-pill">Schedule a Call →</a>
+    </div>
+    <div class="contact-row">
+      <a href="mailto:hello@designcoz.com" class="contact-item"><span class="ci-dot">✉</span>hello@designcoz.com</a>
+      <a href="https://designcoz.com" class="contact-item" target="_blank"><span class="ci-dot">🌐</span>designcoz.com</a>
+      <span class="contact-item"><span class="ci-dot">📍</span>Mumbai · Andheri East</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <a href="https://designcoz.com" class="footer-logo">Design<span>Coz</span></a>
+  <p>© 2025 DesignCoz. Expert-led. AI-powered. Digital-first.</p>
+  <a href="mailto:hello@designcoz.com" style="font-size:12px;color:rgba(255,255,255,.4);text-decoration:none;">hello@designcoz.com</a>
+</footer>
+</div>
+</div><!-- end v3 -->
+
+
+<script>
+function switchVariant(id, el) {
+  // Hide all panels
+  document.querySelectorAll('.variant-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.vtab').forEach(t => t.classList.remove('active'));
+  // Show selected
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  // Scroll to top of content
+  window.scrollTo({ top: 52, behavior: 'smooth' });
+  // Re-trigger reveals
+  setTimeout(initReveals, 100);
+}
+
+function initReveals() {
+  const reveals = document.querySelectorAll('.variant-panel.active .reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => {
+    el.classList.remove('visible');
+    observer.observe(el);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initReveals);
+</script>
+</body>
+</html>
